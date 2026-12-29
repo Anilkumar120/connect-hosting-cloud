@@ -1,5 +1,6 @@
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { Resend } from 'resend';
 import { getDb } from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth/password';
 import { checkAuthRateLimit } from '@/lib/auth/rate-limit';
@@ -10,7 +11,19 @@ export const runtime = 'nodejs';
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return jsonError('Request origin could not be verified.', 403);
 
-  if (process.env.NODE_ENV !== 'development') {
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  const appBaseUrl = process.env.APP_BASE_URL?.trim() || (isDevelopment ? 'http://localhost:3000' : '');
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const emailFrom = process.env.AUTH_EMAIL_FROM?.trim();
+  let verificationUrl: URL;
+  try {
+    const appUrl = new URL(appBaseUrl);
+    if (!isDevelopment && appUrl.protocol !== 'https:') throw new Error('Production URL must use HTTPS.');
+    verificationUrl = new URL('/verify-email', appUrl);
+  } catch {
+    return jsonError('Registration is temporarily unavailable. Please try again later.', 503);
+  }
+  if (!isDevelopment && (!resendApiKey || !emailFrom)) {
     return jsonError('Registration is temporarily unavailable. Please try again later.', 503);
   }
 
@@ -84,12 +97,34 @@ export async function POST(request: Request) {
     }
 
     if (targetUserId) {
-      const baseUrl = new URL(process.env.APP_BASE_URL || 'http://localhost:3000').origin;
-      console.info(`[CHC DEV EMAIL VERIFICATION] ${baseUrl}/verify-email?token=${verificationToken}`);
+      verificationUrl.searchParams.set('token', verificationToken);
+      if (isDevelopment) {
+        console.info(`[CHC DEV EMAIL VERIFICATION] ${verificationUrl.toString()}`);
+      } else {
+        if (!resendApiKey || !emailFrom) {
+          return jsonError('Registration is temporarily unavailable. Please try again later.', 503);
+        }
+        const resend = new Resend(resendApiKey);
+        const { error } = await resend.emails.send({
+          from: emailFrom,
+          to: email,
+          subject: 'Verify your Connect Hosting Cloud email',
+          text: `Verify your email address by opening this link:\n\n${verificationUrl.toString()}\n\nThis link expires in 24 hours. If you did not create an account, you can ignore this email.`,
+        });
+        if (error) {
+          console.error('[CHC] Verification email delivery failed. Resend rejected the message.');
+          return jsonError('Registration is temporarily unavailable. Please try again later.', 503);
+        }
+      }
     }
 
     return NextResponse.json(
-      { ok: true, message: 'If this address can be registered, use the verification link printed in the development server terminal.' },
+      {
+        ok: true,
+        message: isDevelopment
+          ? 'If this address can be registered, use the verification link printed in the development server terminal.'
+          : 'If this address can be registered, check your email for a verification link.',
+      },
       { status: 202, headers: { 'Cache-Control': 'no-store' } },
     );
   } catch {

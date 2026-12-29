@@ -20,11 +20,10 @@
 - Rate-limit keys are HMAC-SHA-256 values using `AUTH_RATE_LIMIT_SECRET`; raw IP/email values are not used as database keys.
 - Trust `X-Forwarded-For` or `X-Real-IP` only when a trusted reverse proxy overwrites them. Configure edge/WAF limits as an additional layer.
 
-## Local email verification
-In development, a verification URL is written to the terminal running Next.js. Only the token digest is stored in the database. Production registration remains blocked until a real verified email provider is integrated. Do not return verification tokens from API responses or activate pending accounts manually in public production environments.
+## Email verification
+In development, a verification URL is written to the terminal running Next.js. In production, verification email is sent through Resend; configure `RESEND_API_KEY`, `AUTH_EMAIL_FROM` with a sender verified by Resend, and an HTTPS `APP_BASE_URL`. Set these in Vercel Environment Variables, not in source control. Only the token digest is stored in the database, and tokens expire after 24 hours. Do not return verification tokens from API responses or activate pending accounts manually in public production environments.
 
 ## Production blockers
-- Integrate and verify an email provider before allowing registration in production.
 - Add password reset, MFA, alerting for suspicious logins and a user-facing session revocation screen.
 - Enforce session authorization on every customer API and hosting operation; check object ownership on every request.
 - Put rate limiting at a trusted edge/WAF and verify proxy header behavior.
