@@ -14,7 +14,7 @@
 - Logout deletes the server-side session and clears the cookie.
 
 ## Request protections
-- State-changing endpoints require an Origin matching `APP_BASE_URL`.
+- State-changing endpoints require an Origin matching `APP_BASE_URL`, `VERCEL_URL` or `VERCEL_PROJECT_PRODUCTION_URL`. Set `APP_BASE_URL` to the canonical public URL in Vercel for custom domains; Vercel's deployment URLs are also recognized.
 - JSON request bodies are capped at 8 KiB.
 - Input is validated server-side; API responses do not expose database errors.
 - Rate-limit keys are HMAC-SHA-256 values using `AUTH_RATE_LIMIT_SECRET`; raw IP/email values are not used as database keys.

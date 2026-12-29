@@ -44,11 +44,32 @@ export async function readJsonObject(request: Request): Promise<Record<string, u
 }
 
 export function isSameOriginRequest(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  const configuredBase = process.env.APP_BASE_URL;
-  if (!origin || !configuredBase) return false;
+  const requestOrigin = request.headers.get('origin');
+  if (!requestOrigin) return false;
+
   try {
-    return new URL(origin).origin === new URL(configuredBase).origin;
+    const parsedRequestOrigin = new URL(requestOrigin);
+    if (parsedRequestOrigin.protocol !== 'http:' && parsedRequestOrigin.protocol !== 'https:') return false;
+
+    const toOrigin = (value: string | undefined): string | null => {
+      if (!value) return null;
+      try {
+        const url = new URL(value.includes('://') ? value : `https://${value}`);
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.origin : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const allowedOrigins = [
+      process.env.APP_BASE_URL,
+      process.env.VERCEL_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    ]
+      .map(toOrigin)
+      .filter((value): value is string => value !== null);
+
+    return allowedOrigins.includes(parsedRequestOrigin.origin);
   } catch {
     return false;
   }
