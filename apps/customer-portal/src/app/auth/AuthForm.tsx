@@ -6,15 +6,21 @@ import type { FormEvent } from 'react';
 import styles from './auth.module.css';
 import { roleHomePath } from '@/lib/auth/role-home';
 
-type AuthFormProps = { mode: 'login' | 'register'; verified?: boolean };
+type AuthFormProps = { mode: 'login' | 'register'; verified?: boolean; registered?: boolean };
 
-export default function AuthForm({ mode, verified = false }: AuthFormProps) {
+export default function AuthForm({ mode, verified = false, registered = false }: AuthFormProps) {
   const isRegister = mode === 'register';
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState(verified ? 'Email verified successfully. Please sign in.' : '');
+  const [message, setMessage] = useState(
+    registered
+      ? 'Account created. Sign in to continue.'
+      : verified
+        ? 'Email verified successfully. Please sign in.'
+        : '',
+  );
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -40,8 +46,11 @@ export default function AuthForm({ mode, verified = false }: AuthFormProps) {
           : result.message || 'Request could not be completed.');
         return;
       }
-      setMessage(result.message || (isRegister ? 'Check the development server terminal for your verification link.' : 'Signed in.'));
-      if (!isRegister) window.location.assign(roleHomePath(result.user?.role ?? ''));
+      if (isRegister) {
+        window.location.assign('/login?registered=1');
+      } else {
+        window.location.assign(roleHomePath(result.user?.role ?? ''));
+      }
     } catch {
       setError(true);
       setMessage('Could not connect to the application. Please try again.');
@@ -56,7 +65,7 @@ export default function AuthForm({ mode, verified = false }: AuthFormProps) {
         <Link href="/" className={styles.brand}><span className={styles.brandMark}>C</span><span>Connect <b>Hosting Cloud</b></span></Link>
         <p className={styles.eyebrow}>SECURE ACCOUNT ACCESS</p>
         <h1>{isRegister ? 'Create your account' : 'Welcome back'}</h1>
-        <p className={styles.intro}>{isRegister ? 'Create your customer account to manage hosting, domains and services.' : 'Sign in to access your Connect Hosting Cloud account.'}</p>
+        <p className={styles.intro}>{isRegister ? 'Create your customer account to manage hosting, domains and services. You can sign in as soon as the account is created.' : 'Sign in to access your Connect Hosting Cloud account.'}</p>
         <form className={styles.form} onSubmit={submit}>
           {isRegister && <label className={styles.field}>Full name<input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" minLength={2} maxLength={120} required /></label>}
           <label className={styles.field}>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={254} required /></label>

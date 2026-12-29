@@ -1,8 +1,8 @@
 # Phase 2.3 — Authentication foundation
 
 ## Account states
-- New registrations are created as `PENDING`.
-- A one-time, 24-hour email token transitions a pending user to `ACTIVE`.
+- New registrations are created as `ACTIVE` for the initial email-verification-free login flow.
+- A legacy one-time, 24-hour email token can transition a pending user to `ACTIVE`; new registrations no longer issue verification tokens.
 - Login is rejected unless the account is `ACTIVE`.
 - Self-registration always assigns the `CUSTOMER` role. Never accept a role field from the client.
 
@@ -21,7 +21,7 @@
 - Trust `X-Forwarded-For` or `X-Real-IP` only when a trusted reverse proxy overwrites them. Configure edge/WAF limits as an additional layer.
 
 ## Email verification
-In development, a verification URL is written to the terminal running Next.js. In production, verification email is sent through Resend; configure `RESEND_API_KEY`, `AUTH_EMAIL_FROM` with a sender verified by Resend, and an HTTPS `APP_BASE_URL`. Set these in Vercel Environment Variables, not in source control. Only the token digest is stored in the database, and tokens expire after 24 hours. Do not return verification tokens from API responses or activate pending accounts manually in public production environments.
+Email verification is deferred for the initial login/register flow. Accounts become active at registration and can sign in without verifying mailbox ownership. Add verification before relying on email identity for sensitive account recovery, payments or other high-risk operations.
 
 ## Production blockers
 - Add password reset, MFA, alerting for suspicious logins and a user-facing session revocation screen.

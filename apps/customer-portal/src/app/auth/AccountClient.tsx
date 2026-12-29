@@ -48,7 +48,7 @@ export default function AccountClient() {
             <div><small>Name</small><strong>{user.displayName}</strong></div>
             <div><small>Email</small><strong>{user.email}</strong></div>
             <div><small>Role</small><strong>{user.role}</strong></div>
-            <div><small>Email verification</small><strong>{user.emailVerifiedAt ? 'Verified' : 'Not verified'}</strong></div>
+            <div><small>Email verification</small><strong>{user.emailVerifiedAt ? 'Verified' : 'Deferred'}</strong></div>
             <button className={styles.submit} type="button" disabled={busy} onClick={logout}>{busy ? 'Signing out…' : 'Sign out'}</button>
           </div>
         ) : <Link className={styles.submitLink} href="/login">Go to sign in</Link>}
