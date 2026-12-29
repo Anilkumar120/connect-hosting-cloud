@@ -1,0 +1,44 @@
+{
+  "name": "connect-hosting-cloud",
+  "version": "0.2.4",
+  "private": true,
+  "description": "Connect Hosting Cloud - Prisma ORM 8 and PostgreSQL foundation",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.20.0",
+    "npm": ">=11.19.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace=@chc/customer-portal",
+    "build": "npm run build --workspace=@chc/customer-portal",
+    "start": "npm run start --workspace=@chc/customer-portal",
+    "typecheck": "npm run typecheck --workspace=@chc/customer-portal",
+    "check:structure": "node ./scripts/verify-structure.mjs",
+    "check:phase2": "node ./scripts/verify-phase2.mjs",
+    "check:phase2.3": "node ./scripts/verify-phase2.3.mjs",
+    "check:phase2.4": "node ./scripts/verify-phase2.4.mjs",
+    "db:contract:emit": "prisma contract emit",
+    "db:plan": "prisma migration plan --name init",
+    "db:migrate": "prisma db migrate",
+    "db:verify": "prisma db verify"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
+    "@types/pg": "^8.20.0",
+    "dotenv": "^17.4.2",
+    "pg": "^8.22.0",
+    "temporal-polyfill": "^1.0.8",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "prisma": "^8.0.1"
+  }
+}
