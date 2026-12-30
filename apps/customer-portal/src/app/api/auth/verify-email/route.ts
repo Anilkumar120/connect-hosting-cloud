@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/prisma';
 import { getRequestIp, isSameOriginRequest, jsonError, readJsonObject } from '@/lib/auth/http';
-import { checkAuthRateLimit } from '@/lib/auth/rate-limit';
+import { checkAuthRateLimit, logAuthRateLimitFailure } from '@/lib/auth/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -15,7 +15,8 @@ export async function POST(request: Request) {
   let rate;
   try {
     rate = await checkAuthRateLimit(getRequestIp(request), `verify:${createHash('sha256').update(token).digest('hex')}`);
-  } catch {
+  } catch (error) {
+    logAuthRateLimitFailure('Email verification', error);
     return jsonError('Authentication is temporarily unavailable.', 503);
   }
   if (!rate.allowed) {

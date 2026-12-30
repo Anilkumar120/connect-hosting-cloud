@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/prisma';
 import { performDummyPasswordCheck, verifyPassword } from '@/lib/auth/password';
-import { checkAuthRateLimit, clearAuthRateLimit } from '@/lib/auth/rate-limit';
+import { checkAuthRateLimit, clearAuthRateLimit, logAuthRateLimitFailure } from '@/lib/auth/rate-limit';
 import { getRequestIp, isSameOriginRequest, jsonError, normalizeEmail, readJsonObject } from '@/lib/auth/http';
 import { createSession, setSessionCookie } from '@/lib/auth/session';
 
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
   let rate;
   try {
     rate = await checkAuthRateLimit(ip, email);
-  } catch {
+  } catch (error) {
+    logAuthRateLimitFailure('Login', error);
     return jsonError('Authentication is temporarily unavailable. Please try again.', 503);
   }
   if (!rate.allowed) {

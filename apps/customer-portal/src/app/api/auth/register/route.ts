@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/prisma';
 import { hashPassword } from '@/lib/auth/password';
-import { checkAuthRateLimit } from '@/lib/auth/rate-limit';
+import { checkAuthRateLimit, logAuthRateLimitFailure } from '@/lib/auth/rate-limit';
 import { getRequestIp, isSameOriginRequest, jsonError, normalizeEmail, readJsonObject } from '@/lib/auth/http';
 
 export const runtime = 'nodejs';
@@ -24,8 +24,8 @@ export async function POST(request: Request) {
   let rate;
   try {
     rate = await checkAuthRateLimit(ip, email);
-  } catch {
-    console.error('[CHC] Registration rate-limit check failed. Sensitive details were not logged.');
+  } catch (error) {
+    logAuthRateLimitFailure('Registration', error);
     return jsonError('Authentication is temporarily unavailable. Please try again.', 503);
   }
   if (!rate.allowed) {

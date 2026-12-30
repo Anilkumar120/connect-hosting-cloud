@@ -14,6 +14,18 @@ function makeRateKey(scope: string, ip: string, identity: string): string {
   return createHmac('sha256', secret).update(`${scope}\0${ip}\0${identity}`).digest('hex');
 }
 
+/** Log machine-readable error identifiers without exposing database URLs or query details. */
+export function logAuthRateLimitFailure(operation: string, error: unknown): void {
+  const candidate = error && typeof error === 'object'
+    ? error as { name?: unknown; code?: unknown }
+    : {};
+  const errorName = typeof candidate.name === 'string' ? candidate.name : 'UnknownError';
+  const errorCode = typeof candidate.code === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(candidate.code)
+    ? candidate.code
+    : undefined;
+  console.error(`[CHC] ${operation} rate-limit check failed.`, { errorName, errorCode });
+}
+
 async function consumeKey(key: string, limit: number): Promise<{ allowed: boolean; retryAfterSeconds?: number }> {
   const db = getDb();
   const now = new Date();
